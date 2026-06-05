@@ -1,0 +1,1280 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contract Forecast Manager</title>
+  <style>
+    :root {
+      --ink: #18212f;
+      --muted: #687386;
+      --line: #dbe1ea;
+      --panel: #ffffff;
+      --wash: #f4f7fb;
+      --nav: #12343f;
+      --accent: #0f766e;
+      --accent-2: #b45309;
+      --good: #15803d;
+      --warn: #b45309;
+      --bad: #b91c1c;
+      --shadow: 0 16px 34px rgba(16, 24, 40, .09);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--wash);
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    button {
+      border: 1px solid transparent;
+      border-radius: 7px;
+      min-height: 36px;
+      padding: 0 12px;
+      cursor: pointer;
+      background: #e8eef5;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    button:hover { filter: brightness(.98); }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    button.ghost {
+      background: transparent;
+      border-color: var(--line);
+    }
+
+    button.danger {
+      color: var(--bad);
+      background: #fff1f1;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    aside {
+      background: var(--nav);
+      color: #e9f3f5;
+      padding: 22px 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      background: #f0b429;
+      color: #102a33;
+      font-weight: 900;
+    }
+
+    .brand h1 {
+      font-size: 17px;
+      margin: 0;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .side-label {
+      color: #9fb8bd;
+      font-size: 12px;
+      margin: 26px 0 10px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    nav button {
+      width: 100%;
+      background: transparent;
+      color: #e9f3f5;
+      border-color: transparent;
+      justify-content: flex-start;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+      font-weight: 650;
+    }
+
+    nav button.active,
+    nav button:hover {
+      background: rgba(255,255,255,.11);
+    }
+
+    main {
+      min-width: 0;
+      padding: 24px 28px 36px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .topbar h2 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    .topbar p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .file-picker {
+      position: relative;
+      overflow: hidden;
+      display: inline-grid;
+      place-items: center;
+    }
+
+    .file-picker input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      box-shadow: 0 8px 20px rgba(16, 24, 40, .04);
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .metric strong {
+      font-size: 22px;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) 160px 140px 140px auto;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+
+    .toolbar input,
+    .toolbar select,
+    .editor input,
+    .editor select {
+      width: 100%;
+      min-height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 0 10px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .segmented {
+      display: flex;
+      background: #e7edf4;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .segmented button {
+      flex: 1;
+      min-height: 32px;
+      padding: 0 10px;
+      background: transparent;
+      border-radius: 6px;
+      color: var(--muted);
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 2px 8px rgba(16, 24, 40, .08);
+    }
+
+    section {
+      margin-bottom: 16px;
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .panel-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-head h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      max-width: 100%;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: middle;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    th {
+      color: #526073;
+      background: #f7f9fc;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    tr:hover td { background: #fbfcfe; }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .status.active { color: #0f5132; background: #dcfce7; }
+    .status.draft { color: #7c2d12; background: #ffedd5; }
+    .status.expired { color: #7f1d1d; background: #fee2e2; }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1.35fr .95fr;
+      gap: 14px;
+    }
+
+    .chart {
+      padding: 16px;
+      min-height: 310px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 92px 1fr 112px;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .bar-track {
+      height: 20px;
+      background: #e8eef5;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .bar {
+      height: 100%;
+      background: var(--accent);
+      min-width: 2px;
+    }
+
+    .resource-list {
+      padding: 12px 16px 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .resource-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .resource-item strong {
+      font-size: 13px;
+    }
+
+    .load-track {
+      grid-column: 1 / -1;
+      height: 10px;
+      background: #e8eef5;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .load-fill {
+      height: 100%;
+      background: var(--accent-2);
+    }
+
+    dialog {
+      width: min(920px, calc(100vw - 28px));
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0;
+      box-shadow: var(--shadow);
+    }
+
+    dialog::backdrop {
+      background: rgba(18, 33, 47, .42);
+    }
+
+    .editor {
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .editor label {
+      display: grid;
+      gap: 6px;
+      color: #526073;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+
+    .editor .wide { grid-column: span 2; }
+
+    .modal-actions {
+      border-top: 1px solid var(--line);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      padding: 0 16px 16px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      max-width: 360px;
+      background: #102a33;
+      color: white;
+      border-radius: 8px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: .18s ease;
+      font-size: 13px;
+      z-index: 10;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 1100px) {
+      .app-shell { grid-template-columns: minmax(0, 1fr); }
+      aside {
+        position: static;
+        height: auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        width: 100%;
+        min-width: 0;
+        overflow: hidden;
+      }
+      main {
+        width: 100%;
+        min-width: 0;
+      }
+      .brand { margin: 0; }
+      nav { display: flex; gap: 4px; }
+      nav button { width: auto; margin: 0; flex: 0 0 auto; }
+      .side-label { display: none; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .toolbar { grid-template-columns: 1fr 1fr; }
+      .split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 720px) {
+      main { padding: 18px 14px 30px; }
+      aside { align-items: flex-start; flex-direction: column; }
+      nav { width: 100%; overflow-x: auto; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .actions { justify-content: flex-start; }
+      .metrics { grid-template-columns: minmax(0, 1fr); }
+      .metric, .toolbar, .segmented { min-width: 0; }
+      .metric strong { white-space: normal; }
+      .toolbar { grid-template-columns: minmax(0, 1fr); }
+      .editor { grid-template-columns: 1fr; }
+      .editor .wide { grid-column: auto; }
+      .bar-row { grid-template-columns: 72px 1fr; }
+      .bar-row span:last-child { grid-column: 2; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside>
+      <div class="brand">
+        <div class="brand-mark">CF</div>
+        <h1>Contract Forecast Manager</h1>
+      </div>
+      <div>
+        <div class="side-label">Workspace</div>
+        <nav aria-label="Views">
+          <button class="active" data-view="dashboard" title="Dashboard">Dashboard</button>
+          <button data-view="contracts" title="Contracts">Contracts</button>
+          <button data-view="forecast" title="Forecast">Forecast</button>
+          <button data-view="resources" title="Resources">Resources</button>
+        </nav>
+      </div>
+    </aside>
+
+    <main>
+      <div class="topbar">
+        <div>
+          <h2 id="viewTitle">Portfolio dashboard</h2>
+          <p id="viewSubtitle">Track contracts, revenue, budget, gross margin, and capacity from one imported workbook.</p>
+        </div>
+        <div class="actions">
+          <label class="file-picker button-like">
+            <button class="primary" type="button">Import Excel/CSV</button>
+            <input id="fileInput" type="file" accept=".xlsx,.csv,.tsv">
+          </label>
+          <button id="templateBtn" class="ghost" type="button">Template CSV</button>
+          <button id="exportBtn" class="ghost" type="button">Export CSV</button>
+          <button id="addBtn" class="primary" type="button">Add Contract</button>
+        </div>
+      </div>
+
+      <section class="metrics" aria-label="Portfolio metrics">
+        <div class="metric"><span>Total contract value</span><strong id="metricTcv">$0</strong></div>
+        <div class="metric"><span>Forecast revenue</span><strong id="metricRevenue">$0</strong></div>
+        <div class="metric"><span>Forecast margin</span><strong id="metricMargin">$0</strong></div>
+        <div class="metric"><span>Average margin</span><strong id="metricMarginPct">0%</strong></div>
+        <div class="metric"><span>Resource demand</span><strong id="metricFte">0 FTE</strong></div>
+      </section>
+
+      <section class="toolbar" aria-label="Controls">
+        <input id="searchInput" type="search" placeholder="Search contract, stakeholder, owner, status">
+        <select id="statusFilter" aria-label="Status filter">
+          <option value="all">All statuses</option>
+          <option value="Active">Active</option>
+          <option value="Draft">Draft</option>
+          <option value="Expired">Expired</option>
+        </select>
+        <input id="fromInput" type="month" aria-label="Forecast start month">
+        <input id="toInput" type="month" aria-label="Forecast end month">
+        <div class="segmented" aria-label="Forecast granularity">
+          <button data-grain="month" class="active" type="button">Month</button>
+          <button data-grain="quarter" type="button">Qtr</button>
+          <button data-grain="half" type="button">Half</button>
+          <button data-grain="year" type="button">Year</button>
+        </div>
+      </section>
+
+      <section id="dashboardView">
+        <div class="split">
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Revenue forecast</h3>
+              <strong id="chartTotal">$0</strong>
+            </div>
+            <div id="forecastChart" class="chart"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Resource loading</h3>
+              <strong id="resourcePeak">0 FTE peak</strong>
+            </div>
+            <div id="resourceList" class="resource-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="contractsView" class="panel">
+        <div class="panel-head">
+          <h3>Contracts</h3>
+          <span id="contractCount">0 contracts</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Contract</th>
+                <th>Stakeholder</th>
+                <th>Owner</th>
+                <th>Start</th>
+                <th>End</th>
+                <th>Revenue</th>
+                <th>Cost</th>
+                <th>Margin</th>
+                <th>Resources</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="contractsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="forecastView" class="panel">
+        <div class="panel-head">
+          <h3>Budget and forecast summary</h3>
+          <span id="summaryCount">0 periods</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Period</th>
+                <th>Revenue forecast</th>
+                <th>Budget</th>
+                <th>Variance</th>
+                <th>Cost</th>
+                <th>Gross margin</th>
+                <th>Margin %</th>
+                <th>Resource loading</th>
+              </tr>
+            </thead>
+            <tbody id="summaryBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="resourcesView" class="panel">
+        <div class="panel-head">
+          <h3>Resource demand by contract</h3>
+          <span>FTE is spread across active contract months</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Contract</th>
+                <th>Stakeholder</th>
+                <th>Role mix</th>
+                <th>FTE</th>
+                <th>Active months</th>
+                <th>Monthly revenue per FTE</th>
+              </tr>
+            </thead>
+            <tbody id="resourceBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="contractDialog">
+    <form method="dialog">
+      <div class="panel-head">
+        <h3 id="dialogTitle">Add contract</h3>
+        <button id="closeDialogBtn" class="ghost" value="cancel" type="submit">Close</button>
+      </div>
+      <div class="editor">
+        <input id="editId" type="hidden">
+        <label class="wide">Contract name<input id="editName" required></label>
+        <label>Stakeholder<input id="editStakeholder" required></label>
+        <label>Owner<input id="editOwner"></label>
+        <label>Start date<input id="editStart" type="date" required></label>
+        <label>End date<input id="editEnd" type="date" required></label>
+        <label>Revenue<input id="editRevenue" type="number" min="0" step="1000" required></label>
+        <label>Budget<input id="editBudget" type="number" min="0" step="1000"></label>
+        <label>Cost<input id="editCost" type="number" min="0" step="1000"></label>
+        <label>FTE<input id="editFte" type="number" min="0" step=".1"></label>
+        <label>Role mix<input id="editRoles"></label>
+        <label>Status<select id="editStatus"><option>Active</option><option>Draft</option><option>Expired</option></select></label>
+      </div>
+      <p class="hint">Import columns accepted: contract, stakeholder, owner, start date, end date, revenue, budget, cost, fte, role mix, status. Revenue, budget, and cost are spread evenly across active months for forecasting.</p>
+      <div class="modal-actions">
+        <button id="deleteBtn" class="danger" type="button">Delete</button>
+        <button class="primary" id="saveBtn" value="default" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    const sampleContracts = [
+      { id: crypto.randomUUID(), name: "Cloud migration MSA", stakeholder: "Apex Health", owner: "Priya Shah", start: "2026-01-15", end: "2026-12-31", revenue: 720000, budget: 690000, cost: 432000, fte: 4.2, roles: "Architect, Engineer, PM", status: "Active" },
+      { id: crypto.randomUUID(), name: "Customer data platform", stakeholder: "Northwind Retail", owner: "Marcus Lee", start: "2026-03-01", end: "2026-10-31", revenue: 480000, budget: 450000, cost: 295000, fte: 3.1, roles: "Data Eng, QA, Analyst", status: "Active" },
+      { id: crypto.randomUUID(), name: "Renewals automation", stakeholder: "Summit Finance", owner: "Ana Gomez", start: "2026-07-01", end: "2027-03-31", revenue: 390000, budget: 360000, cost: 218000, fte: 2.2, roles: "Product, Engineer", status: "Draft" },
+      { id: crypto.randomUUID(), name: "Managed support retainer", stakeholder: "Harbor Logistics", owner: "Ethan Brooks", start: "2026-02-01", end: "2027-01-31", revenue: 300000, budget: 300000, cost: 174000, fte: 1.5, roles: "Support, CSM", status: "Active" },
+      { id: crypto.randomUUID(), name: "Legacy contract cleanup", stakeholder: "Civic Works", owner: "Leah Turner", start: "2025-08-01", end: "2026-02-28", revenue: 140000, budget: 150000, cost: 93000, fte: 1.0, roles: "Analyst", status: "Expired" }
+    ];
+
+    const state = {
+      contracts: loadContracts(),
+      query: "",
+      status: "all",
+      grain: "month",
+      from: "2026-01",
+      to: "2027-03",
+      view: "dashboard"
+    };
+
+    const els = {
+      viewTitle: document.getElementById("viewTitle"),
+      viewSubtitle: document.getElementById("viewSubtitle"),
+      fileInput: document.getElementById("fileInput"),
+      templateBtn: document.getElementById("templateBtn"),
+      exportBtn: document.getElementById("exportBtn"),
+      addBtn: document.getElementById("addBtn"),
+      searchInput: document.getElementById("searchInput"),
+      statusFilter: document.getElementById("statusFilter"),
+      fromInput: document.getElementById("fromInput"),
+      toInput: document.getElementById("toInput"),
+      metricTcv: document.getElementById("metricTcv"),
+      metricRevenue: document.getElementById("metricRevenue"),
+      metricMargin: document.getElementById("metricMargin"),
+      metricMarginPct: document.getElementById("metricMarginPct"),
+      metricFte: document.getElementById("metricFte"),
+      contractsBody: document.getElementById("contractsBody"),
+      contractCount: document.getElementById("contractCount"),
+      forecastChart: document.getElementById("forecastChart"),
+      chartTotal: document.getElementById("chartTotal"),
+      resourceList: document.getElementById("resourceList"),
+      resourcePeak: document.getElementById("resourcePeak"),
+      summaryBody: document.getElementById("summaryBody"),
+      summaryCount: document.getElementById("summaryCount"),
+      resourceBody: document.getElementById("resourceBody"),
+      dialog: document.getElementById("contractDialog"),
+      toast: document.getElementById("toast")
+    };
+
+    function loadContracts() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("contractForecastData") || "null");
+        return Array.isArray(saved) && saved.length ? saved : sampleContracts;
+      } catch {
+        return sampleContracts;
+      }
+    }
+
+    function persist() {
+      localStorage.setItem("contractForecastData", JSON.stringify(state.contracts));
+    }
+
+    function money(value) {
+      return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value || 0);
+    }
+
+    function pct(value) {
+      return `${Number.isFinite(value) ? value.toFixed(1) : "0.0"}%`;
+    }
+
+    function monthKey(dateLike) {
+      return String(dateLike || "").slice(0, 7);
+    }
+
+    function parseMonth(key) {
+      const [year, month] = key.split("-").map(Number);
+      return new Date(year, month - 1, 1);
+    }
+
+    function addMonths(date, count) {
+      return new Date(date.getFullYear(), date.getMonth() + count, 1);
+    }
+
+    function monthsBetween(start, end) {
+      const startDate = parseMonth(monthKey(start));
+      const endDate = parseMonth(monthKey(end));
+      const months = [];
+      for (let cursor = startDate; cursor <= endDate; cursor = addMonths(cursor, 1)) {
+        months.push(`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`);
+      }
+      return months;
+    }
+
+    function activeMonths(contract) {
+      return monthsBetween(contract.start, contract.end);
+    }
+
+    function filteredContracts() {
+      const q = state.query.trim().toLowerCase();
+      return state.contracts.filter(contract => {
+        const statusOk = state.status === "all" || contract.status === state.status;
+        const text = `${contract.name} ${contract.stakeholder} ${contract.owner} ${contract.status} ${contract.roles}`.toLowerCase();
+        return statusOk && (!q || text.includes(q));
+      });
+    }
+
+    function periodLabel(key, grain) {
+      const date = parseMonth(key);
+      const year = date.getFullYear();
+      const month = date.getMonth();
+      if (grain === "quarter") return `${year} Q${Math.floor(month / 3) + 1}`;
+      if (grain === "half") return `${year} H${month < 6 ? 1 : 2}`;
+      if (grain === "year") return String(year);
+      return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+    }
+
+    function periodKey(month, grain) {
+      if (grain === "month") return month;
+      return periodLabel(month, grain);
+    }
+
+    function buildForecast(contracts = filteredContracts()) {
+      const range = monthsBetween(`${state.from}-01`, `${state.to}-01`);
+      const periods = new Map();
+      range.forEach(month => {
+        const key = periodKey(month, state.grain);
+        if (!periods.has(key)) periods.set(key, { key, revenue: 0, budget: 0, cost: 0, fte: 0, contracts: new Set() });
+      });
+
+      contracts.forEach(contract => {
+        const months = activeMonths(contract);
+        const revenuePerMonth = Number(contract.revenue || 0) / Math.max(months.length, 1);
+        const budgetPerMonth = Number(contract.budget || 0) / Math.max(months.length, 1);
+        const costPerMonth = Number(contract.cost || 0) / Math.max(months.length, 1);
+        months.forEach(month => {
+          if (!range.includes(month)) return;
+          const bucket = periods.get(periodKey(month, state.grain));
+          bucket.revenue += revenuePerMonth;
+          bucket.budget += budgetPerMonth;
+          bucket.cost += costPerMonth;
+          bucket.fte += Number(contract.fte || 0);
+          bucket.contracts.add(contract.id);
+        });
+      });
+
+      return [...periods.values()].map(row => ({
+        ...row,
+        margin: row.revenue - row.cost,
+        variance: row.revenue - row.budget,
+        contractCount: row.contracts.size
+      }));
+    }
+
+    function render() {
+      els.fromInput.value = state.from;
+      els.toInput.value = state.to;
+      els.searchInput.value = state.query;
+      els.statusFilter.value = state.status;
+
+      const contracts = filteredContracts();
+      const forecast = buildForecast(contracts);
+      renderMetrics(contracts, forecast);
+      renderContracts(contracts);
+      renderForecast(forecast);
+      renderResources(contracts, forecast);
+      renderView();
+      persist();
+    }
+
+    function renderMetrics(contracts, forecast) {
+      const totalContractValue = contracts.reduce((sum, c) => sum + Number(c.revenue || 0), 0);
+      const revenue = forecast.reduce((sum, row) => sum + row.revenue, 0);
+      const cost = forecast.reduce((sum, row) => sum + row.cost, 0);
+      const fte = Math.max(0, ...forecast.map(row => row.fte));
+      els.metricTcv.textContent = money(totalContractValue);
+      els.metricRevenue.textContent = money(revenue);
+      els.metricMargin.textContent = money(revenue - cost);
+      els.metricMarginPct.textContent = pct(revenue ? ((revenue - cost) / revenue) * 100 : 0);
+      els.metricFte.textContent = `${fte.toFixed(1)} FTE`;
+    }
+
+    function renderContracts(contracts) {
+      els.contractCount.textContent = `${contracts.length} contract${contracts.length === 1 ? "" : "s"}`;
+      els.contractsBody.innerHTML = contracts.map(contract => {
+        const margin = Number(contract.revenue || 0) - Number(contract.cost || 0);
+        const marginPct = Number(contract.revenue) ? (margin / Number(contract.revenue)) * 100 : 0;
+        return `<tr>
+          <td><strong>${escapeHtml(contract.name)}</strong></td>
+          <td>${escapeHtml(contract.stakeholder)}</td>
+          <td>${escapeHtml(contract.owner)}</td>
+          <td>${contract.start}</td>
+          <td>${contract.end}</td>
+          <td>${money(contract.revenue)}</td>
+          <td>${money(contract.cost)}</td>
+          <td>${money(margin)} <span style="color:var(--muted)">(${pct(marginPct)})</span></td>
+          <td>${Number(contract.fte || 0).toFixed(1)} FTE</td>
+          <td><span class="status ${String(contract.status).toLowerCase()}">${escapeHtml(contract.status)}</span></td>
+          <td><button class="ghost" type="button" onclick="editContract('${contract.id}')">Edit</button></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderForecast(forecast) {
+      els.summaryCount.textContent = `${forecast.length} period${forecast.length === 1 ? "" : "s"}`;
+      els.summaryBody.innerHTML = forecast.map(row => {
+        const marginPct = row.revenue ? (row.margin / row.revenue) * 100 : 0;
+        return `<tr>
+          <td><strong>${row.key}</strong></td>
+          <td>${money(row.revenue)}</td>
+          <td>${money(row.budget)}</td>
+          <td style="color:${row.variance >= 0 ? "var(--good)" : "var(--bad)"}">${money(row.variance)}</td>
+          <td>${money(row.cost)}</td>
+          <td>${money(row.margin)}</td>
+          <td>${pct(marginPct)}</td>
+          <td>${row.fte.toFixed(1)} FTE</td>
+        </tr>`;
+      }).join("");
+
+      const total = forecast.reduce((sum, row) => sum + row.revenue, 0);
+      const maxRevenue = Math.max(1, ...forecast.map(row => row.revenue));
+      els.chartTotal.textContent = money(total);
+      els.forecastChart.innerHTML = forecast.map(row => `
+        <div class="bar-row">
+          <strong>${row.key}</strong>
+          <div class="bar-track" title="${money(row.revenue)}"><div class="bar" style="width:${Math.max(2, (row.revenue / maxRevenue) * 100)}%"></div></div>
+          <span>${money(row.revenue)}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderResources(contracts, forecast) {
+      const peak = Math.max(0, ...forecast.map(row => row.fte));
+      els.resourcePeak.textContent = `${peak.toFixed(1)} FTE peak`;
+      els.resourceList.innerHTML = forecast
+        .slice()
+        .sort((a, b) => b.fte - a.fte)
+        .slice(0, 8)
+        .map(row => `
+          <div class="resource-item">
+            <strong>${row.key}</strong>
+            <span>${row.fte.toFixed(1)} FTE</span>
+            <div class="load-track"><div class="load-fill" style="width:${peak ? (row.fte / peak) * 100 : 0}%"></div></div>
+          </div>
+        `).join("");
+
+      els.resourceBody.innerHTML = contracts.map(contract => {
+        const months = activeMonths(contract).length;
+        const monthlyRevenuePerFte = Number(contract.fte || 0) ? Number(contract.revenue || 0) / months / Number(contract.fte || 0) : 0;
+        return `<tr>
+          <td><strong>${escapeHtml(contract.name)}</strong></td>
+          <td>${escapeHtml(contract.stakeholder)}</td>
+          <td>${escapeHtml(contract.roles || "")}</td>
+          <td>${Number(contract.fte || 0).toFixed(1)}</td>
+          <td>${months}</td>
+          <td>${money(monthlyRevenuePerFte)}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderView() {
+      const titles = {
+        dashboard: ["Portfolio dashboard", "Track contracts, revenue, budget, gross margin, and capacity from one imported workbook."],
+        contracts: ["Contract register", "Maintain stakeholders, dates, commercial values, ownership, and status."],
+        forecast: ["Forecast and budget", "Switch between monthly, quarterly, half-yearly, and yearly rollups."],
+        resources: ["Resource loading", "See resource demand spread across the life of each contract."]
+      };
+      [els.viewTitle.textContent, els.viewSubtitle.textContent] = titles[state.view];
+      ["dashboard", "contracts", "forecast", "resources"].forEach(view => {
+        document.getElementById(`${view}View`).style.display = view === state.view || state.view === "dashboard" && ["contracts", "forecast"].includes(view) ? "" : "none";
+      });
+      document.querySelectorAll("nav button").forEach(btn => btn.classList.toggle("active", btn.dataset.view === state.view));
+    }
+
+    function editContract(id) {
+      const contract = state.contracts.find(item => item.id === id);
+      if (!contract) return;
+      document.getElementById("dialogTitle").textContent = "Edit contract";
+      fillDialog(contract);
+      document.getElementById("deleteBtn").style.display = "";
+      els.dialog.showModal();
+    }
+
+    function fillDialog(contract = {}) {
+      document.getElementById("editId").value = contract.id || "";
+      document.getElementById("editName").value = contract.name || "";
+      document.getElementById("editStakeholder").value = contract.stakeholder || "";
+      document.getElementById("editOwner").value = contract.owner || "";
+      document.getElementById("editStart").value = contract.start || `${state.from}-01`;
+      document.getElementById("editEnd").value = contract.end || `${state.to}-28`;
+      document.getElementById("editRevenue").value = contract.revenue || "";
+      document.getElementById("editBudget").value = contract.budget || "";
+      document.getElementById("editCost").value = contract.cost || "";
+      document.getElementById("editFte").value = contract.fte || "";
+      document.getElementById("editRoles").value = contract.roles || "";
+      document.getElementById("editStatus").value = contract.status || "Active";
+    }
+
+    function saveDialog() {
+      const contract = {
+        id: document.getElementById("editId").value || crypto.randomUUID(),
+        name: document.getElementById("editName").value.trim(),
+        stakeholder: document.getElementById("editStakeholder").value.trim(),
+        owner: document.getElementById("editOwner").value.trim(),
+        start: document.getElementById("editStart").value,
+        end: document.getElementById("editEnd").value,
+        revenue: Number(document.getElementById("editRevenue").value || 0),
+        budget: Number(document.getElementById("editBudget").value || 0),
+        cost: Number(document.getElementById("editCost").value || 0),
+        fte: Number(document.getElementById("editFte").value || 0),
+        roles: document.getElementById("editRoles").value.trim(),
+        status: document.getElementById("editStatus").value
+      };
+      const index = state.contracts.findIndex(item => item.id === contract.id);
+      if (index >= 0) state.contracts[index] = contract;
+      else state.contracts.unshift(contract);
+      toast("Contract saved.");
+      render();
+    }
+
+    function deleteCurrent() {
+      const id = document.getElementById("editId").value;
+      if (!id) return;
+      state.contracts = state.contracts.filter(contract => contract.id !== id);
+      els.dialog.close();
+      toast("Contract deleted.");
+      render();
+    }
+
+    function download(filename, content, type = "text/csv") {
+      const blob = new Blob([content], { type });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    function toCsv(contracts) {
+      const headers = ["contract", "stakeholder", "owner", "start date", "end date", "revenue", "budget", "cost", "fte", "role mix", "status"];
+      const rows = contracts.map(contract => [
+        contract.name, contract.stakeholder, contract.owner, contract.start, contract.end, contract.revenue, contract.budget, contract.cost, contract.fte, contract.roles, contract.status
+      ]);
+      return [headers, ...rows].map(row => row.map(value => `"${String(value ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
+    }
+
+    function templateCsv() {
+      return toCsv([
+        { name: "Implementation SOW", stakeholder: "Example Client", owner: "Contract Owner", start: "2026-01-01", end: "2026-12-31", revenue: 250000, budget: 240000, cost: 150000, fte: 2.5, roles: "PM, Engineer", status: "Active" }
+      ]);
+    }
+
+    async function handleFile(file) {
+      try {
+        const rows = file.name.toLowerCase().endsWith(".xlsx")
+          ? await readXlsx(file)
+          : parseDelimited(await file.text());
+        const contracts = rowsToContracts(rows);
+        if (!contracts.length) throw new Error("No usable contract rows were found.");
+        state.contracts = contracts;
+        toast(`Imported ${contracts.length} contract${contracts.length === 1 ? "" : "s"}.`);
+        render();
+      } catch (error) {
+        console.error(error);
+        toast(`Import failed: ${error.message}`);
+      } finally {
+        els.fileInput.value = "";
+      }
+    }
+
+    function parseDelimited(text) {
+      const delimiter = text.includes("\t") ? "\t" : ",";
+      const rows = [];
+      let row = [], cell = "", inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i], next = text[i + 1];
+        if (char === '"' && inQuotes && next === '"') { cell += '"'; i++; }
+        else if (char === '"') inQuotes = !inQuotes;
+        else if (char === delimiter && !inQuotes) { row.push(cell); cell = ""; }
+        else if ((char === "\n" || char === "\r") && !inQuotes) {
+          if (char === "\r" && next === "\n") i++;
+          row.push(cell);
+          if (row.some(value => value.trim())) rows.push(row);
+          row = []; cell = "";
+        } else cell += char;
+      }
+      row.push(cell);
+      if (row.some(value => value.trim())) rows.push(row);
+      return rows;
+    }
+
+    function rowsToContracts(rows) {
+      if (!rows.length) return [];
+      const headers = rows[0].map(normalizeHeader);
+      return rows.slice(1).map(row => {
+        const value = (...names) => {
+          const idx = headers.findIndex(header => names.includes(header));
+          return idx >= 0 ? row[idx] : "";
+        };
+        const name = value("contract", "contract name", "name");
+        const start = parseExcelDate(value("start date", "start", "contract start"));
+        const end = parseExcelDate(value("end date", "end", "contract end"));
+        if (!name || !start || !end) return null;
+        const revenue = toNumber(value("revenue", "contract value", "tcv", "total contract value"));
+        const budget = toNumber(value("budget", "planned revenue", "budget revenue")) || revenue;
+        const cost = toNumber(value("cost", "expense", "delivery cost"));
+        return {
+          id: crypto.randomUUID(),
+          name,
+          stakeholder: value("stakeholder", "stakeholder name", "client", "customer"),
+          owner: value("owner", "contract owner", "account owner"),
+          start,
+          end,
+          revenue,
+          budget,
+          cost,
+          fte: toNumber(value("fte", "resources", "resource loading")),
+          roles: value("role mix", "roles", "resource roles"),
+          status: value("status") || inferStatus(start, end)
+        };
+      }).filter(Boolean);
+    }
+
+    function normalizeHeader(value) {
+      return String(value || "").trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
+    }
+
+    function toNumber(value) {
+      return Number(String(value || "").replace(/[$,%\s,]/g, "")) || 0;
+    }
+
+    function parseExcelDate(value) {
+      if (value instanceof Date) return value.toISOString().slice(0, 10);
+      const raw = String(value || "").trim();
+      if (!raw) return "";
+      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+      if (/^\d+(\.\d+)?$/.test(raw)) {
+        const excelEpoch = new Date(Date.UTC(1899, 11, 30));
+        excelEpoch.setUTCDate(excelEpoch.getUTCDate() + Number(raw));
+        return excelEpoch.toISOString().slice(0, 10);
+      }
+      const parsed = new Date(raw);
+      return Number.isNaN(parsed.getTime()) ? "" : parsed.toISOString().slice(0, 10);
+    }
+
+    function inferStatus(start, end) {
+      const today = new Date();
+      if (new Date(end) < today) return "Expired";
+      if (new Date(start) > today) return "Draft";
+      return "Active";
+    }
+
+    async function readXlsx(file) {
+      const files = await unzip(await file.arrayBuffer());
+      const workbookXml = textDecode(files["xl/workbook.xml"]);
+      const relsXml = textDecode(files["xl/_rels/workbook.xml.rels"]);
+      const sharedStrings = files["xl/sharedStrings.xml"] ? parseSharedStrings(textDecode(files["xl/sharedStrings.xml"])) : [];
+      const sheetPath = firstSheetPath(workbookXml, relsXml);
+      if (!sheetPath || !files[sheetPath]) throw new Error("Could not find the first worksheet in the workbook.");
+      return parseSheet(textDecode(files[sheetPath]), sharedStrings);
+    }
+
+    async function unzip(buffer) {
+      const view = new DataView(buffer);
+      let eocd = -1;
+      for (let i = view.byteLength - 22; i >= 0; i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error("Invalid xlsx zip structure.");
+      const entries = view.getUint16(eocd + 10, true);
+      let offset = view.getUint32(eocd + 16, true);
+      const files = {};
+      for (let i = 0; i < entries; i++) {
+        if (view.getUint32(offset, true) !== 0x02014b50) break;
+        const method = view.getUint16(offset + 10, true);
+        const compressedSize = view.getUint32(offset + 20, true);
+        const nameLength = view.getUint16(offset + 28, true);
+        const extraLength = view.getUint16(offset + 30, true);
+        const commentLength = view.getUint16(offset + 32, true);
+        const localOffset = view.getUint32(offset + 42, true);
+        const name = textDecode(buffer.slice(offset + 46, offset + 46 + nameLength));
+        const localNameLength = view.getUint16(localOffset + 26, true);
+        const localExtraLength = view.getUint16(localOffset + 28, true);
+        const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+        const compressed = buffer.slice(dataStart, dataStart + compressedSize);
+        files[name] = method === 0 ? compressed : await inflateRaw(compressed);
+        offset += 46 + nameLength + extraLength + commentLength;
+      }
+      return files;
+    }
+
+    async function inflateRaw(buffer) {
+      if (!("DecompressionStream" in window)) throw new Error("This browser cannot decompress xlsx files. Import CSV instead.");
+      const stream = new Blob([buffer]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return await new Response(stream).arrayBuffer();
+    }
+
+    function textDecode(buffer) {
+      return new TextDecoder("utf-8").decode(buffer);
+    }
+
+    function xmlDoc(text) {
+      return new DOMParser().parseFromString(text, "application/xml");
+    }
+
+    function firstSheetPath(workbookXml, relsXml) {
+      const workbook = xmlDoc(workbookXml);
+      const rels = xmlDoc(relsXml);
+      const firstSheet = workbook.querySelector("sheet");
+      if (!firstSheet) return "";
+      const relId = firstSheet.getAttribute("r:id");
+      const rel = [...rels.querySelectorAll("Relationship")].find(item => item.getAttribute("Id") === relId);
+      const target = rel ? rel.getAttribute("Target") : "worksheets/sheet1.xml";
+      return `xl/${target.replace(/^\/?xl\//, "")}`;
+    }
+
+    function parseSharedStrings(text) {
+      return [...xmlDoc(text).querySelectorAll("si")].map(si => [...si.querySelectorAll("t")].map(t => t.textContent).join(""));
+    }
+
+    function parseSheet(text, sharedStrings) {
+      const doc = xmlDoc(text);
+      const rows = [];
+      doc.querySelectorAll("sheetData row").forEach(rowEl => {
+        const row = [];
+        rowEl.querySelectorAll("c").forEach(cell => {
+          const ref = cell.getAttribute("r") || "";
+          const colIndex = columnIndex(ref.replace(/[0-9]/g, ""));
+          while (row.length < colIndex) row.push("");
+          const type = cell.getAttribute("t");
+          const valueNode = cell.querySelector("v, is t");
+          let value = valueNode ? valueNode.textContent : "";
+          if (type === "s") value = sharedStrings[Number(value)] || "";
+          row[colIndex] = value;
+        });
+        if (row.some(Boolean)) rows.push(row);
+      });
+      return rows;
+    }
+
+    function columnIndex(label) {
+      let index = 0;
+      for (const char of label) index = index * 26 + char.charCodeAt(0) - 64;
+      return Math.max(0, index - 1);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char]));
+    }
+
+    function toast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add("show");
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => els.toast.classList.remove("show"), 3200);
+    }
+
+    document.querySelectorAll("nav button").forEach(button => {
+      button.addEventListener("click", () => { state.view = button.dataset.view; render(); });
+    });
+
+    document.querySelectorAll("[data-grain]").forEach(button => {
+      button.addEventListener("click", () => {
+        state.grain = button.dataset.grain;
+        document.querySelectorAll("[data-grain]").forEach(btn => btn.classList.toggle("active", btn === button));
+        render();
+      });
+    });
+
+    els.searchInput.addEventListener("input", event => { state.query = event.target.value; render(); });
+    els.statusFilter.addEventListener("change", event => { state.status = event.target.value; render(); });
+    els.fromInput.addEventListener("change", event => { state.from = event.target.value || state.from; render(); });
+    els.toInput.addEventListener("change", event => { state.to = event.target.value || state.to; render(); });
+    els.fileInput.addEventListener("change", event => { if (event.target.files[0]) handleFile(event.target.files[0]); });
+    els.templateBtn.addEventListener("click", () => download("contract_import_template.csv", templateCsv()));
+    els.exportBtn.addEventListener("click", () => download("contract_export.csv", toCsv(state.contracts)));
+    els.addBtn.addEventListener("click", () => {
+      document.getElementById("dialogTitle").textContent = "Add contract";
+      fillDialog();
+      document.getElementById("deleteBtn").style.display = "none";
+      els.dialog.showModal();
+    });
+    document.getElementById("closeDialogBtn").addEventListener("click", event => {
+      event.preventDefault();
+      els.dialog.close();
+    });
+    document.getElementById("deleteBtn").addEventListener("click", deleteCurrent);
+    els.dialog.querySelector("form").addEventListener("submit", event => {
+      if (event.submitter && event.submitter.value === "cancel") return;
+      saveDialog();
+    });
+
+    window.editContract = editContract;
+    render();
+  </script>
+</body>
+</html>
